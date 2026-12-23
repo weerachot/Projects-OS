@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Parking</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#111827;color:#f9fafb;margin:0;padding:24px;text-align:center}
+  h1{margin:0 0 4px}
+  #summary{font-size:1.4rem;margin:8px 0 24px}
+  #summary b{font-size:2.4rem;color:#34d399}
+  .lot{display:flex;flex-wrap:wrap;gap:16px;justify-content:center}
+  .slot{width:140px;height:200px;border-radius:12px;border:3px dashed #6b7280;display:flex;flex-direction:column;
+        justify-content:center;align-items:center;transition:background .3s}
+  .slot.free{background:#065f46;border-color:#34d399}
+  .slot.busy{background:#7f1d1d;border-color:#f87171}
+  .slot .name{font-size:1.8rem;font-weight:700}
+  .slot .icon{font-size:3rem;margin:8px 0}
+  .slot small{opacity:.8}
+  footer{margin-top:24px;opacity:.6;font-size:.85rem}
+</style>
+</head>
+<body>
+<h1>🅿️ Smart Parking</h1>
+<div id="summary">ว่าง <b id="free">-</b> / <span id="total">-</span> ช่อง</div>
+<div class="lot" id="lot"></div>
+<footer>อัปเดตล่าสุด: <span id="updated">-</span></footer>
+<script>
+async function refresh(){
+  try{
+    const r = await fetch('/api/status'); const d = await r.json();
+    document.getElementById('free').textContent = d.free;
+    document.getElementById('total').textContent = d.total;
+    document.getElementById('updated').textContent = d.updated.replace('T',' ');
+    const lot = document.getElementById('lot'); lot.replaceChildren();
+    for(const s of d.slots){
+      const el = document.createElement('div');
+      el.className = 'slot ' + (s.occupied ? 'busy' : 'free');
+      const n = document.createElement('div'); n.className='name'; n.textContent = s.name;
+      const i = document.createElement('div'); i.className='icon'; i.textContent = s.occupied ? '🚗' : '✅';
+      const t = document.createElement('div'); t.textContent = s.occupied ? 'มีรถจอด' : 'ว่าง';
+      const m = document.createElement('small'); m.textContent = s.distance == null ? 'อ่านค่าไม่ได้' : s.distance + ' cm';
+      el.append(n,i,t,m); lot.append(el);
+    }
+  }catch(e){ document.getElementById('updated').textContent = 'เชื่อมต่อไม่ได้'; }
+}
+refresh(); setInterval(refresh, 1000);
+</script>
+</body>
+</html>

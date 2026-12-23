@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>วิเคราะห์ย้อนหลัง | Smart Parking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --free: #10b981;
+      --occ: #ef4444;
+      --accent: #38bdf8;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: max(24px, env(safe-area-inset-top)) 18px 40px;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
+      background-attachment: fixed;
+      color: var(--text);
+      font-family: 'Prompt', system-ui, -apple-system, sans-serif;
+    }
+
+    .container { max-width: 1120px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: clamp(1.35rem, 3vw, 1.8rem); }
+    .subtitle { color: var(--muted); font-size: 0.9rem; }
+    .nav-links { display: flex; gap: 10px; margin-bottom: 22px; }
+    .nav-link {
+      color: var(--text);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.85);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+    }
+    .nav-link.active { color: var(--accent); border-color: var(--accent); }
+    .toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    label { color: var(--muted); font-size: 0.9rem; }
+    select {
+      color: var(--text);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font: inherit;
+    }
+    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .card, .panel {
+      background: rgba(30, 41, 59, 0.88);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+    }
+    .card { padding: 17px 20px; }
+    .card-label { color: var(--muted); font-size: 0.85rem; }
+    .card-value { font-size: clamp(1.55rem, 4vw, 2.2rem); font-weight: 700; }
+    #averageFree { color: var(--free); }
+    #utilization { color: var(--accent); }
+    .panel { padding: 18px 20px; margin-bottom: 18px; }
+    .panel h2 { margin: 0 0 14px; font-size: 1.05rem; font-weight: 500; }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 18px; color: var(--muted); font-size: 0.82rem; margin-bottom: 8px; }
+    .legend-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+    .chart-wrap { width: 100%; overflow: hidden; }
+    #trendChart { display: block; width: 100%; min-height: 230px; }
+    .slot-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .slot-card { padding: 14px; background: rgba(15, 23, 42, 0.55); border: 1px solid var(--border); border-radius: 12px; }
+    .slot-name { font-weight: 600; font-size: 1.05rem; }
+    .slot-rate { font-size: 1.5rem; font-weight: 700; color: var(--accent); }
+    .slot-meta { color: var(--muted); font-size: 0.78rem; }
+    .message { color: var(--muted); padding: 20px 4px; text-align: center; }
+    .error { color: #fca5a5; }
+    .page-heading { min-width: 0; }
+    .top-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+    .analysis-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+    @media (max-width: 700px) {
+      header { align-items: flex-start; flex-direction: column; }
+      .slot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .panel { padding: 15px 12px; }
+    }
+    @media (max-width: 380px) {
+      .slot-grid { grid-template-columns: 1fr; }
+      .cards { gap: 9px; }
+      .card { padding: 13px 10px; text-align: center; }
+    }
+    @media (max-width: 900px) {
+      .analysis-layout { gap: 0; }
+      .top-tools { width: 100%; justify-content: space-between; }
+      #trendChart { min-height: 230px; }
+    }
+    @media (min-width: 901px) and (min-height: 600px) {
+      body {
+        height: 100vh;
+        min-height: 0;
+        overflow: hidden;
+        padding: 14px 18px;
+      }
+
+      .container {
+        height: 100%;
+        display: grid;
+        grid-template-rows: auto auto minmax(0, 1fr);
+        gap: 12px;
+      }
+
+      header { margin: 0; }
+      .top-tools { flex-wrap: nowrap; gap: 10px; }
+      .nav-links, .toolbar { margin: 0; }
+      .nav-link { padding: 6px 12px; }
+      .toolbar { gap: 8px; }
+      .toolbar select { padding: 7px 10px; }
+
+      .cards { gap: 12px; margin: 0; }
+      .card { padding: 10px 16px; }
+      .card-value { font-size: 1.75rem; line-height: 1.1; }
+
+      .analysis-layout {
+        grid-template-columns: minmax(0, 1.6fr) minmax(300px, 0.9fr);
+        gap: 12px;
+        min-height: 0;
+      }
+
+      .panel {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        margin: 0;
+        padding: 14px 16px;
+        overflow: hidden;
+      }
+
+      .panel h2 { margin-bottom: 8px; }
+      .chart-legend { margin-bottom: 4px; }
+      .chart-wrap { display: flex; flex: 1; min-height: 0; }
+      #trendChart { width: 100%; height: 100%; min-height: 0; }
+      .message {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        padding: 8px;
+      }
+      .message[hidden] { display: none; }
+
+      .slot-grid {
+        flex: 1;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-auto-rows: minmax(0, 1fr);
+        align-content: stretch;
+        min-height: 0;
+      }
+      .slot-card { display: flex; flex-direction: column; justify-content: center; padding: 12px; }
+      .slot-rate { font-size: 1.35rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <div class="page-heading">
+        <h1>วิเคราะห์ลานจอดรถ</h1>
+        <div class="subtitle">สรุปย้อนหลังจากข้อมูลสถานะที่บันทึกใน SQLite</div>
+      </div>
+      <div class="top-tools">
+        <nav class="nav-links" aria-label="เมนูหลัก">
+          <a class="nav-link" href="/">สถานะลานจอด</a>
+          <a class="nav-link" href="/history">เวลาเข้า-ออก</a>
+          <a class="nav-link active" href="/analysis">วิเคราะห์ย้อนหลัง</a>
+        </nav>
+        <div class="toolbar">
+          <label for="range">ช่วงข้อมูล</label>
+          <select id="range">
+            <option value="1">24 ชั่วโมง</option>
+            <option value="7" selected>7 วัน</option>
+            <option value="30">30 วัน</option>
+          </select>
+          <span id="rangeStatus" class="subtitle"></span>
+        </div>
+      </div>
+    </header>
+
+    <section class="cards" aria-live="polite">
+      <div class="card">
+        <div class="card-label">ช่องว่างเฉลี่ยต่อช่วง</div>
+        <div id="averageFree" class="card-value">-</div>
+      </div>
+      <div class="card">
+        <div class="card-label">อัตราการใช้งานเฉลี่ย</div>
+        <div id="utilization" class="card-value">-</div>
+      </div>
+    </section>
+
+    <div class="analysis-layout">
+      <section class="panel chart-panel">
+        <h2>จำนวนช่องว่างและช่องที่มีรถ (สรุปทุก 15 นาที)</h2>
+        <div class="chart-legend">
+          <span><i class="legend-dot" style="background:var(--free)"></i>ช่องว่าง</span>
+          <span><i class="legend-dot" style="background:var(--occ)"></i>มีรถ</span>
+        </div>
+        <div class="chart-wrap">
+          <svg id="trendChart" role="img" aria-label="กราฟแนวโน้มจำนวนช่องว่างและช่องที่มีรถ"></svg>
+        </div>
+        <div id="chartMessage" class="message">กำลังโหลดข้อมูล...</div>
+      </section>
+
+      <section class="panel slot-panel">
+        <h2>อัตราการใช้งานแยกตามช่องจอด</h2>
+        <div id="slotGrid" class="slot-grid"></div>
+        <div id="slotMessage" class="message">กำลังโหลดข้อมูล...</div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const slotNames = ['A1', 'A2', 'A3', 'A4'];
+
+    function addSvgElement(parent, name, attributes, text) {
+      const element = document.createElementNS(svgNS, name);
+      Object.entries(attributes).forEach(([key, value]) => element.setAttribute(key, value));
+      if (text != null) element.textContent = text;
+      parent.appendChild(element);
+      return element;
+    }
+
+    function drawTrend(rows, days) {
+      const svg = document.getElementById('trendChart');
+      svg.replaceChildren();
+      const width = 900, height = 290;
+      const pad = { left: 44, right: 18, top: 16, bottom: 42 };
+      const plotWidth = width - pad.left - pad.right;
+      const plotHeight = height - pad.top - pad.bottom;
+      const max = 4;
+      svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+
+      for (let tick = 0; tick <= max; tick += 1) {
+        const y = pad.top + plotHeight * (1 - tick / max);
+        addSvgElement(svg, 'line', {
+          x1: pad.left, y1: y, x2: width - pad.right, y2: y,
+          stroke: '#334155', 'stroke-width': 1
+        });
+        addSvgElement(svg, 'text', {
+          x: pad.left - 10, y: y + 4, fill: '#94a3b8',
+          'font-size': 12, 'text-anchor': 'end'
+        }, String(tick));
+      }
+
+      const point = (index, value) => ({
+        x: rows.length < 2 ? pad.left + plotWidth / 2 : pad.left + plotWidth * index / (rows.length - 1),
+        y: pad.top + plotHeight * (1 - Number(value || 0) / max)
+      });
+
+      [
+        { key: 'free_slots', color: '#10b981' },
+        { key: 'occupied_slots', color: '#ef4444' }
+      ].forEach(series => {
+        const points = rows.map((row, index) => {
+          const p = point(index, row[series.key]);
+          return `${p.x},${p.y}`;
+        }).join(' ');
+        addSvgElement(svg, 'polyline', {
+          points, fill: 'none', stroke: series.color,
+          'stroke-width': 3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+        });
+      });
+
+      const labelCount = Math.min(5, rows.length);
+      for (let i = 0; i < labelCount; i += 1) {
+        const index = labelCount === 1 ? 0 : Math.round(i * (rows.length - 1) / (labelCount - 1));
+        const p = point(index, 0);
+        const date = new Date(rows[index].bucket);
+        const label = days === 1
+          ? date.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false })
+          : date.toLocaleDateString('th-TH', { day: 'numeric', month: 'short' });
+        addSvgElement(svg, 'text', {
+          x: p.x, y: height - 12, fill: '#94a3b8',
+          'font-size': 11, 'text-anchor': 'middle'
+        }, label);
+      }
+    }
+
+    function renderSlots(rows) {
+      const grid = document.getElementById('slotGrid');
+      grid.replaceChildren();
+      const byName = new Map(rows.map(row => [row.slot_name, row]));
+      slotNames.forEach(name => {
+        const row = byName.get(name);
+        const card = document.createElement('article');
+        card.className = 'slot-card';
+        const title = document.createElement('div');
+        title.className = 'slot-name';
+        title.textContent = name;
+        const rate = document.createElement('div');
+        rate.className = 'slot-rate';
+        rate.textContent = row ? `${Number(row.utilization_pct).toFixed(1)}%` : 'ไม่มีข้อมูล';
+        const meta = document.createElement('div');
+        meta.className = 'slot-meta';
+        meta.textContent = row
+          ? `มีรถ ${row.occupied_buckets} จาก ${row.reporting_buckets} ช่วง`
+          : 'ยังไม่มีข้อมูลย้อนหลัง';
+        card.append(title, rate, meta);
+        grid.appendChild(card);
+      });
+    }
+
+    async function loadAnalysis() {
+      const days = Number(document.getElementById('range').value);
+      const chartMessage = document.getElementById('chartMessage');
+      const slotMessage = document.getElementById('slotMessage');
+      const rangeStatus = document.getElementById('rangeStatus');
+      chartMessage.textContent = 'กำลังโหลดข้อมูล...';
+      chartMessage.classList.remove('error');
+      try {
+        const response = await fetch(`/api/analysis?days=${days}`, { cache: 'no-store' });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+
+        const timeline = data.timeline;
+        const reporting = timeline.reduce((sum, row) => sum + Number(row.reporting_slots), 0);
+        const free = timeline.reduce((sum, row) => sum + Number(row.free_slots), 0);
+        const occupied = timeline.reduce((sum, row) => sum + Number(row.occupied_slots), 0);
+        document.getElementById('averageFree').textContent = reporting
+          ? (free / timeline.length).toFixed(1)
+          : '-';
+        document.getElementById('utilization').textContent = reporting
+          ? `${(occupied * 100 / reporting).toFixed(1)}%`
+          : '-';
+        rangeStatus.textContent = `ข้อมูล ${days} วันล่าสุด`;
+        renderSlots(data.slots);
+        slotMessage.hidden = true;
+
+        if (timeline.length === 0) {
+          chartMessage.textContent = 'ยังไม่มีข้อมูลย้อนหลังในช่วงเวลานี้';
+          chartMessage.hidden = false;
+          document.getElementById('trendChart').replaceChildren();
+        } else {
+          chartMessage.hidden = true;
+          drawTrend(timeline, days);
+        }
+      } catch (error) {
+        document.getElementById('averageFree').textContent = '-';
+        document.getElementById('utilization').textContent = '-';
+        chartMessage.textContent = `โหลดข้อมูลย้อนหลังไม่ได้: ${error.message}`;
+        chartMessage.classList.add('error');
+        chartMessage.hidden = false;
+        slotMessage.textContent = 'ไม่สามารถโหลดสรุปรายช่องได้';
+        slotMessage.hidden = false;
+      }
+    }
+
+    document.getElementById('range').addEventListener('change', loadAnalysis);
+    loadAnalysis();
+  </script>
+</body>
+</html>

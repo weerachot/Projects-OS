@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Smart Parking Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --free: #10b981;
+      --free-bg: rgba(16, 185, 129, 0.14);
+      --occ: #ef4444;
+      --occ-bg: rgba(239, 68, 68, 0.14);
+      --off: #64748b;
+      --off-bg: rgba(100, 116, 139, 0.16);
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Prompt', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(36px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .logo {
+      flex-shrink: 0;
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(14, 165, 233, 0.25);
+    }
+
+    .title-text {
+      min-width: 0;
+    }
+
+    h1 {
+      font-size: clamp(1.2rem, 2.5vw, 1.65rem);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: clamp(0.78rem, 1.8vw, 0.9rem);
+      line-height: 1.3;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dot {
+      flex-shrink: 0;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--free);
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulse 1.8s infinite;
+    }
+
+    .dot.err {
+      background: var(--occ);
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    /* Stats Summary */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: rgba(30, 41, 59, 0.85);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .stat-label {
+      color: var(--muted);
+      font-size: clamp(0.75rem, 1.8vw, 0.875rem);
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stat-value {
+      font-size: clamp(1.45rem, 4vw, 2.2rem);
+      font-weight: 700;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-free { color: var(--free); }
+    .stat-occ { color: var(--occ); }
+    .stat-accent { color: var(--accent); }
+
+    .nav-links {
+      display: flex;
+      gap: 10px;
+      margin: -8px 0 22px;
+    }
+
+    .nav-link {
+      color: var(--text);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.85);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+    }
+
+    .nav-link.active {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .availability {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      margin-bottom: 20px;
+    }
+
+    .availability h2 {
+      font-size: 1rem;
+      font-weight: 500;
+      margin-bottom: 12px;
+    }
+
+    .free-list {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 9px;
+      min-height: 34px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .free-chip {
+      color: var(--free);
+      background: var(--free-bg);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-weight: 600;
+    }
+
+    /* Parking Slots Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .slot-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--off);
+      border-radius: 18px;
+      padding: 20px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    @media (hover: hover) {
+      .slot-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.28);
+      }
+    }
+
+    .slot-card.free {
+      border-top-color: var(--free);
+      background: linear-gradient(180deg, var(--free-bg), var(--card) 55%);
+    }
+
+    .slot-card.occupied {
+      border-top-color: var(--occ);
+      background: linear-gradient(180deg, var(--occ-bg), var(--card) 55%);
+    }
+
+    .slot-card.offline {
+      border-top-color: var(--off);
+      opacity: 0.72;
+    }
+
+    .slot-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .slot-name {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge.free {
+      background: var(--free-bg);
+      color: var(--free);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .badge.occupied {
+      background: var(--occ-bg);
+      color: var(--occ);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .badge.offline {
+      background: var(--off-bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .status-icon {
+      font-size: 2.2rem;
+      margin-bottom: 12px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+    }
+
+    .meta {
+      border-top: 1px solid rgba(148, 163, 184, 0.15);
+      padding-top: 12px;
+      display: grid;
+      gap: 7px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .meta-val {
+      color: var(--text);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    footer {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* Responsive: Mobile (<= 640px) */
+    @media (max-width: 640px) {
+      header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+
+      .logo {
+        width: 40px;
+        height: 40px;
+        font-size: 19px;
+        border-radius: 11px;
+      }
+
+      .live-badge {
+        align-self: flex-start;
+        font-size: 0.78rem;
+        padding: 6px 12px;
+      }
+
+      .stats {
+        gap: 10px;
+        margin-bottom: 18px;
+      }
+
+      .nav-links {
+        margin-bottom: 16px;
+      }
+
+      .stat-card {
+        padding: 12px 10px;
+        border-radius: 14px;
+        text-align: center;
+      }
+
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .slot-card {
+        padding: 14px;
+        border-radius: 15px;
+      }
+
+      .slot-top {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+
+      .slot-name {
+        font-size: 1.15rem;
+      }
+
+      .status-icon {
+        font-size: 1.85rem;
+        height: 36px;
+        margin-bottom: 8px;
+      }
+
+      .meta {
+        font-size: 0.75rem;
+        padding-top: 10px;
+        gap: 5px;
+      }
+
+      .meta-row {
+        flex-wrap: wrap;
+      }
+    }
+
+    /* Responsive: Small Mobile (<= 380px) */
+    @media (max-width: 380px) {
+      .stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .stats .stat-card:last-child {
+        grid-column: span 2;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .slot-top {
+        flex-direction: row;
+        align-items: center;
+      }
+    }
+
+    /* Responsive: Large Desktop (>= 1024px) */
+    @media (min-width: 1024px) {
+      body {
+        padding: 36px 24px 48px;
+      }
+
+      .grid {
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 20px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title">
+        <div class="logo">P</div>
+        <div class="title-text">
+          <h1>Smart Parking Dashboard</h1>
+          <div class="subtitle">ระบบติดตามสถานะที่จอดรถแบบเรียลไทม์</div>
+        </div>
+      </div>
+      <div class="live-badge">
+        <span id="liveDot" class="dot"></span>
+        <span id="updated">กำลังเชื่อมต่อ...</span>
+      </div>
+    </header>
+
+    <nav class="nav-links" aria-label="เมนูหลัก">
+      <a class="nav-link active" href="/">สถานะลานจอด</a>
+      <a class="nav-link" href="/history">เวลาเข้า-ออก</a>
+      <a class="nav-link" href="/analysis">วิเคราะห์ย้อนหลัง</a>
+    </nav>
+
+    <section class="stats">
+      <div class="stat-card">
+        <div class="stat-label">ช่องว่างขณะนี้</div>
+        <div id="statFree" class="stat-value stat-free">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">มีรถจอดอยู่</div>
+        <div id="statOcc" class="stat-value stat-occ">-</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">ออนไลน์ / ทั้งหมด</div>
+        <div id="statOnline" class="stat-value stat-accent">- / -</div>
+      </div>
+    </section>
+
+    <section class="availability" aria-live="polite">
+      <h2>ช่องที่ว่างและพร้อมจอด</h2>
+      <div id="freeList" class="free-list">กำลังโหลดสถานะ...</div>
+    </section>
+
+    <section class="availability" aria-live="polite">
+      <h2>ไม้กั้นทางเข้า</h2>
+      <div class="free-list">
+        <span id="gateBadge" class="badge offline">-</span>
+        <span id="gateText">กำลังโหลดสถานะ...</span>
+      </div>
+    </section>
+
+    <section id="grid" class="grid"></section>
+
+    <footer>แสดงสถานะสดจาก ESP32 &bull; ลานจอดรถ 4 ช่อง</footer>
+  </div>
+
+  <script>
+    function fmtTime(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      return isNaN(d) ? iso : d.toLocaleTimeString('th-TH', { hour12: false });
+    }
+
+    function fmtDuration(iso) {
+      const min = Math.max(0, Math.floor((Date.now() - new Date(iso)) / 60000));
+      return min < 60 ? `${min} นาที` : `${Math.floor(min / 60)} ชม. ${min % 60} นาที`;
+    }
+
+    function renderGate(gate) {
+      let cls = 'offline', label = 'ออฟไลน์', text = 'ไม่ได้รับข้อมูลจากไม้กั้น';
+      if (gate.online && gate.position === 'open') {
+        cls = 'free'; label = 'เปิด';
+        text = gate.car ? 'รถกำลังผ่าน' : 'กำลังจะปิด';
+      } else if (gate.online && gate.position === 'closed') {
+        cls = 'occupied'; label = 'ปิด';
+        text = !gate.car ? 'ไม่มีรถรอ'
+          : gate.full ? 'มีรถรอ แต่ไม่มีช่องว่าง จะเปิดเมื่อมีช่องว่าง' : 'มีรถรอ กำลังเปิด';
+      } else if (gate.online) {
+        label = 'รอข้อมูล'; text = 'เชื่อมต่อแล้ว รอสถานะจากไม้กั้น';
+      }
+      const badge = document.getElementById('gateBadge');
+      badge.className = `badge ${cls}`;
+      badge.textContent = label;
+      document.getElementById('gateText').textContent = text;
+    }
+
+    async function loadStatus() {
+      const dot = document.getElementById('liveDot');
+      const upd = document.getElementById('updated');
+      try {
+        const res = await fetch('/api/status', { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const freeSlots = data.slots.filter(s => s.online && s.occupied === false);
+        const occCount = data.slots.filter(s => s.online && s.occupied === true).length;
+        document.getElementById('statFree').textContent = data.free;
+        document.getElementById('statOcc').textContent = occCount;
+        document.getElementById('statOnline').textContent = `${data.online} / ${data.total}`;
+
+        dot.classList.remove('err');
+        upd.textContent = `อัปเดตล่าสุด ${fmtTime(data.updated)}`;
+
+        renderGate(data.gate);
+
+        const freeList = document.getElementById('freeList');
+        freeList.replaceChildren();
+        if (freeSlots.length === 0) {
+          freeList.textContent = 'ไม่มีช่องว่างในขณะนี้';
+        } else {
+          freeSlots.forEach(s => {
+            const chip = document.createElement('span');
+            chip.className = 'free-chip';
+            chip.textContent = s.name;
+            freeList.appendChild(chip);
+          });
+        }
+
+        const grid = document.getElementById('grid');
+        grid.replaceChildren();
+        data.slots.forEach(s => {
+          let cls = 'offline', label = 'ออฟไลน์', icon = '⚪';
+          if (s.online) {
+            if (s.occupied === true) { cls = 'occupied'; label = 'มีรถจอด'; icon = '🚗'; }
+            else if (s.occupied === false) { cls = 'free'; label = 'ว่าง'; icon = '✅'; }
+            else { cls = 'offline'; label = 'รอข้อมูล'; icon = '⏳'; }
+          }
+          const dist = s.distance != null ? `${Number(s.distance).toFixed(1)} ซม.` : '-';
+          const rssi = s.rssi != null ? `${Number(s.rssi)} dBm` : '-';
+          const card = document.createElement('article');
+          card.className = `slot-card ${cls}`;
+
+          const top = document.createElement('div');
+          top.className = 'slot-top';
+          const name = document.createElement('div');
+          name.className = 'slot-name';
+          name.textContent = s.name;
+          const badge = document.createElement('span');
+          badge.className = `badge ${cls}`;
+          badge.textContent = label;
+          top.append(name, badge);
+
+          const statusIcon = document.createElement('div');
+          statusIcon.className = 'status-icon';
+          statusIcon.textContent = icon;
+
+          const meta = document.createElement('div');
+          meta.className = 'meta';
+          const since = s.online && s.occupied && s.since
+            ? [ 'เข้าจอด', `${fmtTime(s.since)} (${fmtDuration(s.since)})` ]
+            : [ 'เปลี่ยนล่าสุด', fmtTime(s.since) ];
+          [[ 'ระยะทาง', dist ], [ 'สัญญาณ WiFi', rssi ], since]
+            .forEach(([key, value]) => {
+              const row = document.createElement('div');
+              row.className = 'meta-row';
+              const labelNode = document.createElement('span');
+              labelNode.textContent = key;
+              const valueNode = document.createElement('span');
+              valueNode.className = 'meta-val';
+              valueNode.textContent = value;
+              row.append(labelNode, valueNode);
+              meta.appendChild(row);
+            });
+
+          card.append(top, statusIcon, meta);
+          grid.appendChild(card);
+        });
+      } catch (e) {
+        dot.classList.add('err');
+        upd.textContent = 'เชื่อมต่อไม่ได้';
+        document.getElementById('freeList').textContent = 'ไม่สามารถโหลดสถานะช่องจอดได้';
+      }
+    }
+
+    loadStatus();
+    setInterval(loadStatus, 2000);
+  </script>
+</body>
+</html>

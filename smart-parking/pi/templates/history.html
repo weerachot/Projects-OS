@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>เวลาเข้า-ออก | Smart Parking</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --free: #10b981;
+      --free-bg: rgba(16, 185, 129, 0.14);
+      --occ: #ef4444;
+      --occ-bg: rgba(239, 68, 68, 0.14);
+      --off: #64748b;
+      --off-bg: rgba(100, 116, 139, 0.16);
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Prompt', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 55%);
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: max(20px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(36px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .logo {
+      flex-shrink: 0;
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #0ea5e9, #10b981);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      font-weight: 700;
+      box-shadow: 0 8px 20px rgba(14, 165, 233, 0.25);
+    }
+
+    .title-text {
+      min-width: 0;
+    }
+
+    h1 {
+      font-size: clamp(1.2rem, 2.5vw, 1.65rem);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: clamp(0.78rem, 1.8vw, 0.9rem);
+      line-height: 1.3;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dot {
+      flex-shrink: 0;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--free);
+      box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      animation: pulse 1.8s infinite;
+    }
+
+    .dot.err {
+      background: var(--occ);
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 10px;
+      margin: -8px 0 22px;
+    }
+
+    .nav-link {
+      color: var(--text);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      background: rgba(30, 41, 59, 0.85);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+    }
+
+    .nav-link.active {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .nav-links { margin: 0 0 22px; flex-wrap: wrap; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .panel {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 20px;
+      overflow-x: auto;
+    }
+
+    .panel h2 { font-size: 1.05rem; font-weight: 500; margin-bottom: 12px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+    th { color: var(--muted); font-weight: 400; text-align: left; }
+    th, td { padding: 9px 10px 9px 0; border-bottom: 1px solid rgba(148, 163, 184, 0.15); white-space: nowrap; }
+    .parked, .opened { color: var(--free); }
+    .denied { color: var(--occ); }
+    .empty { color: var(--muted); }
+
+    @media (max-width: 800px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title">
+        <div class="logo">P</div>
+        <div class="title-text">
+          <h1>เวลาเข้า-ออก</h1>
+          <div class="subtitle">100 รายการล่าสุดจากฐานข้อมูล SQLite</div>
+        </div>
+      </div>
+      <div class="live-badge">
+        <span id="liveDot" class="dot"></span>
+        <span id="updated">กำลังเชื่อมต่อ...</span>
+      </div>
+    </header>
+
+    <nav class="nav-links" aria-label="เมนูหลัก">
+      <a class="nav-link" href="/">สถานะลานจอด</a>
+      <a class="nav-link active" href="/history">เวลาเข้า-ออก</a>
+      <a class="nav-link" href="/analysis">วิเคราะห์ย้อนหลัง</a>
+    </nav>
+
+    <div class="layout">
+      <section class="panel">
+        <h2>การจอดแต่ละรอบ</h2>
+        <table>
+          <thead><tr><th>ช่อง</th><th>เวลาเข้า</th><th>เวลาออก</th><th>จอดนาน</th></tr></thead>
+          <tbody id="sessions"></tbody>
+        </table>
+      </section>
+      <section class="panel">
+        <h2>เหตุการณ์ที่ไม้กั้น</h2>
+        <table>
+          <thead><tr><th>เวลา</th><th>เหตุการณ์</th><th>ช่องว่าง</th></tr></thead>
+          <tbody id="gate"></tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const GATE_LABELS = { opened: 'เปิด', closed: 'ปิด', denied: 'ไม่เปิด (ไม่มีช่องว่าง)' };
+
+    function fmt(iso) {
+      return new Date(iso).toLocaleString('th-TH', {
+        day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+        second: '2-digit', hour12: false
+      });
+    }
+
+    function fmtDuration(from, to) {
+      const sec = Math.max(0, Math.round((new Date(to) - new Date(from)) / 1000));
+      const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+      return h ? `${h} ชม. ${m} นาที` : m ? `${m} นาที ${s} วินาที` : `${s} วินาที`;
+    }
+
+    // cells: [ข้อความ, class] ของแต่ละคอลัมน์
+    function fill(id, rows, columns, emptyText) {
+      const body = document.getElementById(id);
+      body.replaceChildren();
+      (rows.length ? rows : [[[emptyText, 'empty']]]).forEach(cells => {
+        const tr = document.createElement('tr');
+        cells.forEach(([text, cls]) => {
+          const td = document.createElement('td');
+          td.textContent = text;
+          if (cls) td.className = cls;
+          if (!rows.length) td.colSpan = columns;
+          tr.appendChild(td);
+        });
+        body.appendChild(tr);
+      });
+    }
+
+    async function load() {
+      const dot = document.getElementById('liveDot');
+      const updated = document.getElementById('updated');
+      try {
+        const res = await fetch('/api/history', { cache: 'no-store' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        const now = new Date();
+        fill('sessions', data.sessions.map(s => [
+          [s.slot_name],
+          [fmt(s.entered_at)],
+          s.exited_at ? [fmt(s.exited_at)] : ['กำลังจอด', 'parked'],
+          [fmtDuration(s.entered_at, s.exited_at || now)]
+        ]), 4, 'ยังไม่มีรถเข้าจอด');
+        fill('gate', data.gate.map(g => [
+          [fmt(g.recorded_at)], [GATE_LABELS[g.event], g.event], [g.free_slots]
+        ]), 3, 'ยังไม่มีเหตุการณ์');
+        dot.classList.remove('err');
+        updated.textContent = `อัปเดตล่าสุด ${now.toLocaleTimeString('th-TH', { hour12: false })}`;
+      } catch (e) {
+        dot.classList.add('err');
+        updated.textContent = 'โหลดข้อมูลไม่ได้';
+      }
+    }
+
+    load();
+    setInterval(load, 5000);
+  </script>
+</body>
+</html>
